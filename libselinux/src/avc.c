@@ -10,7 +10,6 @@
 #include <selinux/avc.h>
 #include "selinux_internal.h"
 #include <assert.h>
-#include <limits.h>
 #include "avc_sidtab.h"
 #include "avc_internal.h"
 
@@ -392,7 +391,11 @@ static inline struct avc_node *avc_search_node(security_id_t ssid,
 	       (ssid != cur->ae.ssid ||
 		tclass != cur->ae.tclass || tsid != cur->ae.tsid)) {
 		tprobes++;
-		if (tprobes == INT_MAX) {
+		if (tprobes > AVC_CACHE_MAXNODES + 1) {
+			avc_log(SELINUX_ERROR,
+				"%s:  avc_search_node: cache slot %d chain has cycle "
+				"(probes=%d) scontext=%s tcontext=%s tclass=%u\n",
+				avc_prefix, hvalue, tprobes, ssid->ctx, tsid->ctx, (unsigned)tclass);
 			break;
 		}
 		cur = cur->next;
